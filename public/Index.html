@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="es" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema Central | Ciberseguridad & Inventario</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        cyber: {
+                            dark: '#0B1120',
+                            panel: '#1E293B',
+                            accent: '#06B6D4',
+                            danger: '#EF4444',
+                            warning: '#F59E0B',
+                            success: '#10B981'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body { background-color: #0B1120; color: #E2E8F0; }
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #0B1120; }
+        ::-webkit-scrollbar-thumb { background: #06B6D4; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #0891B2; }
+        
+        .glow-text { text-shadow: 0 0 10px rgba(6, 182, 212, 0.5); }
+        .glow-danger { text-shadow: 0 0 10px rgba(239, 68, 68, 0.5); }
+        .glow-success { text-shadow: 0 0 10px rgba(16, 185, 129, 0.5); }
+        
+        .attack-card { transition: all 0.3s ease; }
+        .attack-card:hover { transform: translateY(-5px); box-shadow: 0 10px 25px -5px rgba(6, 182, 212, 0.3); border-color: #06B6D4; }
+        
+        .modal-enter { animation: fadeIn 0.3s ease-out forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+        
+        .cyber-input { background-color: rgba(15, 23, 42, 0.6); border: 1px solid #334155; color: white; transition: all 0.3s ease; }
+        .cyber-input:focus { outline: none; border-color: #06B6D4; box-shadow: 0 0 0 2px rgba(6, 182, 212, 0.2); }
+    </style>
+</head>
+<body class="font-sans antialiased overflow-x-hidden min-h-screen flex flex-col">
+
+    <!-- ========================================== -->
+    <!-- VISTA DE AUTENTICACIÓN (LOGIN / REGISTRO)  -->
+    <!-- ========================================== -->
+    <div id="auth-view" class="flex-1 flex items-center justify-center p-6 relative z-10">
+        <div class="absolute inset-0 overflow-hidden opacity-20 pointer-events-none -z-10">
+            <div class="w-full h-full" style="background-image: linear-gradient(#06B6D4 1px, transparent 1px), linear-gradient(90deg, #06B6D4 1px, transparent 1px); background-size: 40px 40px;"></div>
+        </div>
+
+        <div class="bg-cyber-panel border border-cyber-accent/30 p-8 rounded-2xl shadow-2xl shadow-cyber-accent/10 max-w-md w-full relative overflow-hidden">
+            <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-cyber-accent to-transparent"></div>
+            
+            <div class="text-center mb-8">
+                <i class="fas fa-shield-halved text-5xl text-cyber-accent mb-4 drop-shadow-[0_0_15px_rgba(6,182,212,0.5)]"></i>
+                <h1 class="text-3xl font-bold text-white tracking-wider font-mono">SISTEMA NEXUS</h1>
+                <p class="text-slate-400 text-sm mt-2">Conexión a Base de Datos SQLite Activa</p>
+            </div>
+
+            <div id="form-container" class="relative">
+                
+                <!-- LOGIN FORM -->
+                <form id="login-form" class="space-y-5 transition-all duration-300">
+                    <div>
+                        <label class="block text-sm font-mono text-cyber-accent mb-1"><i class="fas fa-user mr-2"></i>Usuario</label>
+                        <input type="text" id="login-username" required class="cyber-input w-full px-4 py-3 rounded-lg" placeholder="Usuario">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-mono text-cyber-accent mb-1"><i class="fas fa-lock mr-2"></i>Contraseña</label>
+                        <input type="password" id="login-password" required class="cyber-input w-full px-4 py-3 rounded-lg" placeholder="Ingresa tu contraseña">
+                    </div>
+                    <div id="login-error" class="hidden text-cyber-danger text-sm font-mono text-center"></div>
+                    
+                    <button type="submit" class="w-full bg-cyber-accent hover:bg-cyan-400 text-cyber-dark font-bold py-3 rounded-lg transition-colors mt-4">
+                        INICIAR SESIÓN
+                    </button>
+                    
+                    <div class="text-center mt-4 text-sm text-slate-400">
+                        ¿No tienes acceso? <a href="#" onclick="toggleAuthMode()" class="text-cyber-accent hover:underline">Registrar cuenta</a>
+                    </div>
+                </form>
+
+                <!-- REGISTER FORM -->
+                <form id="register-form" class="space-y-5 hidden transition-all duration-300">
+                    <div>
+                        <label class="block text-sm font-mono text-cyber-success mb-1"><i class="fas fa-user-plus mr-2"></i>Nuevo Usuario</label>
+                        <input type="text" id="reg-username" required class="cyber-input w-full px-4 py-3 rounded-lg border-cyber-success/30 focus:border-cyber-success" placeholder="Nombre de usuario">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-mono text-cyber-success mb-1"><i class="fas fa-key mr-2"></i>Contraseña</label>
+                        <input type="password" id="reg-password" required class="cyber-input w-full px-4 py-3 rounded-lg border-cyber-success/30 focus:border-cyber-success" placeholder="Contraseña segura">
+                    </div>
+                    <div id="reg-message" class="hidden text-sm font-mono text-center"></div>
+
+                    <button type="submit" class="w-full bg-cyber-success hover:bg-emerald-400 text-cyber-dark font-bold py-3 rounded-lg transition-colors mt-4">
+                        CREAR USUARIO REAL
+                    </button>
+                    
+                    <div class="text-center mt-4 text-sm text-slate-400">
+                        ¿Ya tienes cuenta? <a href="#" onclick="toggleAuthMode()" class="text-cyber-success hover:underline">Volver al Login</a>
+                    </div>
+                </form>
+
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ========================================== -->
+    <!-- VISTA PRINCIPAL (DASHBOARD)                -->
+    <!-- ========================================== -->
+    <div id="dashboard-view" class="hidden flex-1 w-full">
+        
+        <header class="relative py-12 md:py-20 px-6 border-b border-cyber-panel bg-gradient-to-b from-cyber-dark to-slate-900">
+            <div class="absolute inset-0 overflow-hidden opacity-20 pointer-events-none">
+                <div class="w-full h-full" style="background-image: linear-gradient(#06B6D4 1px, transparent 1px), linear-gradient(90deg, #06B6D4 1px, transparent 1px); background-size: 40px 40px;"></div>
+            </div>
+            
+            <!-- Barra superior del usuario -->
+            <div class="absolute top-6 right-6 z-20">
+                <div class="flex items-center gap-4">
+                    <span class="text-sm font-mono text-cyber-accent bg-cyber-panel px-3 py-1 rounded-lg border border-slate-700" id="active-user-display">Usuario: admin</span>
+                    <button onclick="logout()" class="text-slate-400 hover:text-cyber-danger border border-slate-700 hover:border-cyber-danger px-3 py-1 rounded transition-colors text-sm font-mono">
+                        <i class="fas fa-sign-out-alt mr-1"></i> Desconectar
+                    </button>
+                </div>
+            </div>
+
+            <div class="max-w-7xl mx-auto text-center relative z-10">
+                <div class="inline-block px-4 py-1 rounded-full bg-cyber-danger/20 text-cyber-danger border border-cyber-danger/50 font-mono text-sm mb-6 animate-pulse">
+                    <i class="fas fa-database mr-2"></i> CONECTADO A SQLITE EN TIEMPO REAL
+                </div>
+                <h1 class="text-5xl md:text-6xl font-extrabold tracking-tight mb-6 glow-text text-white">
+                    El Ecosistema Digital en <span class="text-cyber-accent">Crisis</span>
+                </h1>
+                <p class="text-xl md:text-2xl text-slate-400 max-w-3xl mx-auto mb-10 leading-relaxed">
+                    Análisis de resiliencia y vulnerabilidad 2025: La era del cibercrimen industrializado impulsado por Inteligencia Artificial.
+                </p>
+
+                <!-- Global KPIs -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 max-w-5xl mx-auto mt-12">
+                    <div class="bg-cyber-panel p-6 rounded-xl border border-slate-700 hover:border-cyber-danger transition-colors duration-300">
+                        <i class="fas fa-money-bill-wave text-3xl text-cyber-danger mb-4"></i>
+                        <h3 class="text-sm font-mono text-slate-400 mb-1">Coste Global</h3>
+                        <p class="text-3xl font-bold text-white glow-danger">$10.5 Billones</p>
+                    </div>
+                    <div class="bg-cyber-panel p-6 rounded-xl border border-slate-700 hover:border-cyber-accent transition-colors duration-300">
+                        <i class="fas fa-stopwatch text-3xl text-cyber-accent mb-4"></i>
+                        <h3 class="text-sm font-mono text-slate-400 mb-1">Tiempo de Breakout</h3>
+                        <p class="text-3xl font-bold text-white glow-text">29 Minutos</p>
+                    </div>
+                    <div class="bg-cyber-panel p-6 rounded-xl border border-slate-700 hover:border-cyber-warning transition-colors duration-300">
+                        <i class="fas fa-robot text-3xl text-cyber-warning mb-4"></i>
+                        <h3 class="text-sm font-mono text-slate-400 mb-1">Éxito Phishing IA</h3>
+                        <p class="text-3xl font-bold text-white text-cyber-warning">82.6%</p>
+                    </div>
+                    <div class="bg-cyber-panel p-6 rounded-xl border border-slate-700 hover:border-cyber-success transition-colors duration-300">
+                        <i class="fas fa-database text-3xl text-cyber-success mb-4"></i>
+                        <h3 class="text-sm font-mono text-slate-400 mb-1">Ataques con Exfiltración</h3>
+                        <p class="text-3xl font-bold text-white text-cyber-success">87.6%</p>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <main class="max-w-7xl mx-auto px-6 py-16">
+            
+            <!-- ========================================== -->
+            <!-- SECCIÓN: GESTIÓN DE PRODUCTOS              -->
+            <!-- ========================================== -->
+            <section class="mb-24 bg-gradient-to-br from-cyber-panel to-slate-800 p-8 rounded-2xl border border-cyber-success/30 shadow-lg relative overflow-hidden">
+                <div class="absolute -right-10 -bottom-10 text-9xl text-cyber-success/5 pointer-events-none"><i class="fas fa-boxes-stacked"></i></div>
+
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8 relative z-10">
+                    <div class="flex items-center gap-4">
+                        <div class="h-1 w-12 bg-cyber-success rounded"></div>
+                        <h2 class="text-3xl font-bold text-white glow-success">Inventario Seguro (SQLite)</h2>
+                    </div>
+                    <button onclick="openProductModal()" class="bg-cyber-success/20 text-cyber-success border border-cyber-success px-5 py-2.5 rounded-lg hover:bg-cyber-success hover:text-cyber-dark transition-all font-bold flex items-center">
+                        <i class="fas fa-plus mr-2"></i> Registrar Producto
+                    </button>
+                </div>
+
+                <div class="bg-slate-900/80 border border-slate-700 rounded-xl overflow-hidden relative z-10">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm text-left text-slate-300">
+                            <thead class="text-xs text-slate-400 uppercase bg-slate-800/80 border-b border-slate-700">
+                                <tr>
+                                    <th class="px-6 py-4">ID Seguro</th>
+                                    <th class="px-6 py-4">Nombre del Producto</th>
+                                    <th class="px-6 py-4">Marca</th>
+                                    <th class="px-6 py-4">Precio (USD)</th>
+                                    <th class="px-6 py-4">Stock</th>
+                                    <th class="px-6 py-4 text-center">Acción</th>
+                                </tr>
+                            </thead>
+                            <tbody id="products-tbody"></tbody>
+                        </table>
+                    </div>
+                    <div id="empty-products-state" class="hidden p-10 text-center text-slate-500">
+                        <i class="fas fa-box-open text-4xl mb-3 opacity-50"></i>
+                        <p>No hay productos en la base de datos SQLite.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================== -->
+            <!-- SECCIÓN: TOP 10 ATAQUES (RESTAURADA)       -->
+            <!-- ========================================== -->
+            <section class="mb-24">
+                <div class="flex items-center gap-4 mb-10">
+                    <div class="h-1 w-12 bg-cyber-accent rounded"></div>
+                    <h2 class="text-3xl font-bold text-white">Los 10 Ataques Más Trascendentales</h2>
+                </div>
+                
+                <p class="text-slate-400 mb-8 max-w-4xl">Seleccionados por su impacto financiero, escala de exfiltración y capacidad para desestabilizar sectores críticos. La información ha sido enriquecida para mostrar el contexto, mecanismo y riesgo real. <span class="text-cyber-accent font-semibold">Haz clic en las tarjetas para expandir el análisis.</span></p>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="attacks-grid">
+                    <!-- Cards injected by JS -->
+                </div>
+            </section>
+
+            <!-- ========================================== -->
+            <!-- SECCIÓN: GRÁFICAS Y DATOS                  -->
+            <!-- ========================================== -->
+            <section class="mb-24">
+                <div class="flex items-center gap-4 mb-10">
+                    <div class="h-1 w-12 bg-cyber-danger rounded"></div>
+                    <h2 class="text-3xl font-bold text-white">Análisis de Datos y Tendencias</h2>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+                    <div class="bg-cyber-panel p-6 rounded-xl border border-slate-700">
+                        <h3 class="text-xl font-semibold mb-4 text-center"><i class="fas fa-brain text-cyber-accent mr-2"></i>Impacto de la IA en Amenazas (2025)</h3>
+                        <div class="relative h-64 w-full">
+                            <canvas id="aiChart"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="bg-cyber-panel p-6 rounded-xl border border-slate-700">
+                        <h3 class="text-xl font-semibold mb-4 text-center"><i class="fas fa-gavel text-cyber-danger mr-2"></i>Sanciones Financieras Notables (USD Millones)</h3>
+                        <div class="relative h-64 w-full">
+                            <canvas id="finesChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <div class="bg-cyber-panel border border-slate-700 rounded-xl overflow-hidden">
+                        <div class="bg-slate-800 p-4 border-b border-slate-700 font-semibold text-white">
+                            <i class="fas fa-graduation-cap text-cyber-accent mr-2"></i> Datos Comprometidos: PowerSchool
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-sm text-left text-slate-300">
+                                <thead class="text-xs text-slate-400 uppercase bg-slate-800/50">
+                                    <tr><th class="px-6 py-3">Métrica</th><th class="px-6 py-3">Volumen / %</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr class="border-b border-slate-700"><td class="px-6 py-4">Estudiantes afectados</td><td class="px-6 py-4 font-mono text-cyber-accent">62.5 Millones</td></tr>
+                                    <tr class="border-b border-slate-700"><td class="px-6 py-4">Educadores afectados</td><td class="px-6 py-4 font-mono text-cyber-accent">9.5 Millones</td></tr>
+                                    <tr class="border-b border-slate-700"><td class="px-6 py-4">Registros con SSN</td><td class="px-6 py-4 font-mono text-cyber-danger">83%</td></tr>
+                                    <tr class="border-b border-slate-700"><td class="px-6 py-4">Distritos Escolares</td><td class="px-6 py-4 font-mono">6,500+</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="bg-cyber-panel border border-slate-700 rounded-xl overflow-hidden">
+                        <div class="bg-slate-800 p-4 border-b border-slate-700 font-semibold text-white">
+                            <i class="fas fa-truck text-cyber-warning mr-2"></i> Desglose de Costos: UNFI
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-sm text-left text-slate-300">
+                                <thead class="text-xs text-slate-400 uppercase bg-slate-800/50">
+                                    <tr><th class="px-6 py-3">Concepto</th><th class="px-6 py-3">Costo Estimado (USD)</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr class="border-b border-slate-700"><td class="px-6 py-4">Pérdida de ventas brutas</td><td class="px-6 py-4 font-mono text-cyber-danger">$350M - $400M</td></tr>
+                                    <tr class="border-b border-slate-700"><td class="px-6 py-4">Procesos manuales</td><td class="px-6 py-4 font-mono">$20 Millones</td></tr>
+                                    <tr class="border-b border-slate-700"><td class="px-6 py-4">Remediación (forenses)</td><td class="px-6 py-4 font-mono">$5 Millones</td></tr>
+                                    <tr class="border-b border-slate-700"><td class="px-6 py-4 text-white font-bold">Impacto Total Neto</td><td class="px-6 py-4 font-mono text-cyber-danger font-bold">$50M - $60M</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================== -->
+            <!-- CONCLUSIONES                               -->
+            <!-- ========================================== -->
+            <section class="bg-gradient-to-r from-cyber-panel to-slate-900 rounded-2xl p-8 border border-cyber-accent/30 relative overflow-hidden">
+                <div class="absolute top-0 right-0 p-8 opacity-10 text-9xl">
+                    <i class="fas fa-shield-alt"></i>
+                </div>
+                <h2 class="text-3xl font-bold text-white mb-6 relative z-10"><i class="fas fa-check-circle text-cyber-success mr-3"></i>Conclusiones: La Era de la "Asunción de Compromiso"</h2>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 text-slate-300 relative z-10">
+                    <div>
+                        <h4 class="text-cyber-accent font-bold mb-2">1. Identidad es el Perímetro</h4>
+                        <p class="text-sm">Si un atacante posee la identidad de un usuario, las defensas de red son inútiles. La seguridad basada en contraseñas es obsoleta; la transición a modelos <em>passwordless</em> es urgente.</p>
+                    </div>
+                    <div>
+                        <h4 class="text-cyber-accent font-bold mb-2">2. Fragilidad del SaaS y OT</h4>
+                        <p class="text-sm">Las integraciones de terceros (OAuth) y la Tecnología Operativa (logística, aeropuertos) son los vectores más críticos. Un proveedor caído puede causar parálisis continental.</p>
+                    </div>
+                    <div>
+                        <h4 class="text-cyber-accent font-bold mb-2">3. Cibercrimen Industrializado</h4>
+                        <p class="text-sm">Los roles criminales están fragmentados (Initial Access Brokers). El enfoque ha cambiado del cifrado a la exfiltración pura y la extorsión potenciada por Inteligencia Artificial.</p>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+
+        <footer class="bg-cyber-dark py-8 text-center text-slate-500 border-t border-slate-800">
+            <p>&copy; 2026 Informe de Ciberseguridad e Inventario. Todos los derechos reservados.</p>
+        </footer>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- MODALES                                    -->
+    <!-- ========================================== -->
+
+    <!-- Modal for Product Registration -->
+    <div id="productModal" class="fixed inset-0 z-50 flex items-center justify-center hidden bg-black/80 backdrop-blur-sm px-4">
+        <div class="bg-cyber-panel border border-cyber-success/50 rounded-2xl max-w-lg w-full shadow-2xl modal-enter overflow-hidden">
+            <div class="bg-gradient-to-r from-slate-800 to-cyber-panel border-b border-slate-700 p-5 flex justify-between items-center">
+                <div class="flex items-center gap-3">
+                    <div class="p-2 bg-cyber-success/20 rounded text-cyber-success"><i class="fas fa-database text-xl"></i></div>
+                    <h3 class="text-xl font-bold text-white">Registrar en BD</h3>
+                </div>
+                <button onclick="closeProductModal()" class="text-slate-400 hover:text-white"><i class="fas fa-times text-xl"></i></button>
+            </div>
+            <div class="p-6">
+                <form id="product-form" class="space-y-4">
+                    <div><label class="block text-sm text-slate-300 mb-1">Nombre</label><input type="text" id="prod-name" required class="cyber-input w-full px-4 py-2.5 rounded-lg border-slate-600"></div>
+                    <div><label class="block text-sm text-slate-300 mb-1">Marca</label><input type="text" id="prod-brand" required class="cyber-input w-full px-4 py-2.5 rounded-lg border-slate-600"></div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div><label class="block text-sm text-slate-300 mb-1">Precio (USD)</label><input type="number" id="prod-price" required min="0" step="0.01" class="cyber-input w-full px-4 py-2.5 rounded-lg border-slate-600"></div>
+                        <div><label class="block text-sm text-slate-300 mb-1">Stock</label><input type="number" id="prod-stock" required min="0" class="cyber-input w-full px-4 py-2.5 rounded-lg border-slate-600"></div>
+                    </div>
+                    <div class="mt-8 flex gap-3 justify-end pt-4 border-t border-slate-700">
+                        <button type="button" onclick="closeProductModal()" class="px-5 py-2.5 rounded-lg text-slate-300 hover:bg-slate-800">Cancelar</button>
+                        <button type="submit" class="px-5 py-2.5 rounded-lg bg-cyber-success hover:bg-emerald-400 text-cyber-dark font-bold"><i class="fas fa-save mr-2"></i> Guardar</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal for Attack Details (Restaurado) -->
+    <div id="attackModal" class="fixed inset-0 z-[60] flex items-center justify-center hidden bg-black/80 backdrop-blur-sm px-4">
+        <div class="bg-cyber-panel border border-cyber-accent/50 rounded-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto shadow-2xl shadow-cyber-accent/20 modal-enter" id="modalContentBox">
+            <div class="sticky top-0 bg-cyber-panel/95 backdrop-blur border-b border-slate-700 p-4 flex justify-between items-center z-10">
+                <div class="flex items-center gap-3">
+                    <span id="modalIcon" class="text-2xl text-cyber-accent"></span>
+                    <h3 id="modalTitle" class="text-xl font-bold text-white"></h3>
+                </div>
+                <button onclick="closeAttackModal()" class="text-slate-400 hover:text-white transition-colors bg-slate-800 p-2 rounded-lg hover:bg-cyber-danger">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="p-6 text-slate-300">
+                <div class="flex flex-wrap gap-2 mb-6" id="modalTags">
+                    <!-- Tags injected via JS -->
+                </div>
+                <div id="modalBody" class="space-y-5 leading-relaxed text-sm md:text-base">
+                    <!-- Content injected via JS -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- JAVASCRIPT: LÓGICA CONJUNTA                -->
+    <!-- ========================================== -->
+    <script>
+        let chartsInitialized = false;
+
+        // Comprobar sesión al cargar la página (PERSISTENCIA F5)
+        window.addEventListener('DOMContentLoaded', () => {
+            const savedUser = localStorage.getItem('currentUser');
+            if (savedUser) {
+                loginExitoso(savedUser);
+            }
+            
+            // Renderizar las tarjetas de ataque independientemente del login
+            renderAttacks();
+        });
+
+        function toggleAuthMode() {
+            document.getElementById('login-form').classList.toggle('hidden');
+            document.getElementById('register-form').classList.toggle('hidden');
+            document.getElementById('login-error').classList.add('hidden');
+            document.getElementById('reg-message').classList.add('hidden');
+        }
+
+        // =====================================
+        // API: REGISTRO E INICIO DE SESIÓN
+        // =====================================
+        document.getElementById('register-form').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const username = document.getElementById('reg-username').value.trim();
+            const password = document.getElementById('reg-password').value.trim();
+            const msgEl = document.getElementById('reg-message');
+            msgEl.className = "text-sm font-mono text-center"; 
+
+            try {
+                const response = await fetch('/api/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password })
+                });
+                const data = await response.json();
+
+                if (response.ok) {
+                    msgEl.textContent = '¡Usuario creado en SQLite!';
+                    msgEl.classList.add('text-cyber-success');
+                    setTimeout(() => {
+                        document.getElementById('register-form').reset();
+                        toggleAuthMode();
+                    }, 1500);
+                } else {
+                    msgEl.textContent = data.error;
+                    msgEl.classList.add('text-cyber-danger');
+                }
+            } catch (err) {
+                msgEl.textContent = 'Error de conexión con el servidor.';
+                msgEl.classList.add('text-cyber-danger');
+            }
+            msgEl.classList.remove('hidden');
+        });
+
+        document.getElementById('login-form').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const username = document.getElementById('login-username').value.trim();
+            const password = document.getElementById('login-password').value.trim();
+            const errorMsg = document.getElementById('login-error');
+
+            try {
+                const response = await fetch('/api/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password })
+                });
+                const data = await response.json();
+
+                if (response.ok) {
+                    errorMsg.classList.add('hidden');
+                    localStorage.setItem('currentUser', data.username);
+                    loginExitoso(data.username);
+                } else {
+                    errorMsg.textContent = data.error;
+                    errorMsg.classList.remove('hidden');
+                }
+            } catch (err) {
+                errorMsg.textContent = 'Error de conexión. ¿Está encendido el servidor Node?';
+                errorMsg.classList.remove('hidden');
+            }
+        });
+
+        function loginExitoso(username) {
+            document.getElementById('auth-view').classList.add('hidden');
+            document.getElementById('dashboard-view').classList.remove('hidden');
+            document.getElementById('active-user-display').textContent = `Usuario: ${username}`;
+            
+            fetchProducts(); 
+            
+            if(!chartsInitialized) {
+                initCharts();
+                chartsInitialized = true;
+            }
+        }
+
+        function logout() {
+            localStorage.removeItem('currentUser');
+            document.getElementById('login-form').reset();
+            document.getElementById('dashboard-view').classList.add('hidden');
+            document.getElementById('auth-view').classList.remove('hidden');
+        }
+
+        // =====================================
+        // API: GESTIÓN DE PRODUCTOS
+        // =====================================
+        function openProductModal() {
+            document.getElementById('productModal').classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+            setTimeout(() => document.getElementById('prod-name').focus(), 100);
+        }
+
+        function closeProductModal() {
+            document.getElementById('productModal').classList.add('hidden');
+            document.body.style.overflow = 'auto';
+            document.getElementById('product-form').reset();
+        }
+
+        async function fetchProducts() {
+            try {
+                const res = await fetch('/api/products');
+                const products = await res.json();
+                renderProducts(products);
+            } catch (error) {
+                console.error("Error al obtener productos:", error);
+            }
+        }
+
+        function renderProducts(products) {
+            const tbody = document.getElementById('products-tbody');
+            const emptyState = document.getElementById('empty-products-state');
+            tbody.innerHTML = '';
+
+            if(products.length === 0) {
+                emptyState.classList.remove('hidden');
+            } else {
+                emptyState.classList.add('hidden');
+                products.forEach(p => {
+                    let stockClass = p.stock > 10 ? 'text-cyber-success' : 'text-cyber-danger font-bold';
+                    const row = `
+                        <tr class="border-b border-slate-700/50 hover:bg-slate-800/50">
+                            <td class="px-6 py-4 font-mono text-slate-400">${p.id}</td>
+                            <td class="px-6 py-4 font-semibold text-white">${p.name}</td>
+                            <td class="px-6 py-4">${p.brand}</td>
+                            <td class="px-6 py-4 font-mono text-cyber-accent">$${p.price.toFixed(2)}</td>
+                            <td class="px-6 py-4 font-mono ${stockClass}">${p.stock}</td>
+                            <td class="px-6 py-4 text-center">
+                                <button onclick="deleteProduct('${p.id}')" class="text-slate-500 hover:text-cyber-danger p-2"><i class="fas fa-trash"></i></button>
+                            </td>
+                        </tr>
+                    `;
+                    tbody.innerHTML += row;
+                });
+            }
+        }
+
+        document.getElementById('product-form').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const newProduct = {
+                id: 'PRD-' + Math.random().toString(36).substring(2, 6).toUpperCase(),
+                name: document.getElementById('prod-name').value,
+                brand: document.getElementById('prod-brand').value,
+                price: parseFloat(document.getElementById('prod-price').value),
+                stock: parseInt(document.getElementById('prod-stock').value)
+            };
+
+            try {
+                await fetch('/api/products', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(newProduct)
+                });
+                fetchProducts(); 
+                closeProductModal();
+            } catch (error) {
+                alert("Error al guardar en la Base de Datos");
+            }
+        });
+
+        async function deleteProduct(id) {
+            if(confirm('¿Seguro que deseas eliminar este registro de SQLite?')) {
+                try {
+                    await fetch(`/api/products/${id}`, { method: 'DELETE' });
+                    fetchProducts(); 
+                } catch (error) {
+                    console.error("Error al eliminar", error);
+                }
+            }
+        }
+
+        // =====================================
+        // LÓGICA: LOS 10 ATAQUES (RESTAURADA)
+        // =====================================
+        const attacksData = [
+            { id: 1, title: "1. El Gran Robo de Bybit", icon: "fa-brands fa-ethereum", color: "text-cyber-accent", tags: ["Criptomonedas", "Lazarus Group", "$1.5 Billones", "JS Injection"], summary: "Infiltración del Grupo Lazarus en el ecosistema de activos virtuales robando $1.5 mil millones de USD.", details: `<p><strong class="text-white block mb-1"><i class="fas fa-info-circle text-cyber-accent mr-2"></i>Contexto:</strong> En febrero de 2025, el intercambio Bybit (Dubái) sufrió la pérdida de $1.5 mil millones de dólares en Ethereum durante lo que parecía ser una transferencia rutinaria. El ataque fue orquestado por Lazarus, el brazo cibernético de Corea del Norte.</p><p><strong class="text-white block mb-1"><i class="fas fa-cogs text-cyber-accent mr-2"></i>Mecanismo Detallado:</strong> Los atacantes no intentaron quebrar la criptografía de la blockchain. En su lugar, comprometieron un software de custodia de terceros. Usando una inyección de JavaScript sofisticada, alteraron visual y lógicamente el proceso de firma de transacciones en el panel de los administradores. Los fondos se desviaron silenciosamente sin disparar las alertas antifraude.</p><div class="bg-slate-800/50 p-4 rounded-lg border-l-4 border-cyber-accent mt-4"><strong class="text-white block mb-1">Riesgo y Consecuencias:</strong> La tasa de recuperación de los fondos fue menor al 4%, ya que Lazarus utilizó inmediatamente "mezcladores" y transferencias cruzadas entre cadenas para lavar el dinero. Este caso expuso un riesgo sistémico grave: la confianza ciega en herramientas de proveedores externos puede anular por completo los protocolos de seguridad interna más estrictos de una empresa financiera.</div>` },
+            { id: 2, title: "2. Jaguar Land Rover (JLR)", icon: "fa-solid fa-car", color: "text-cyber-danger", tags: ["Manufactura", "Scattered Spider", "$2.5 Billones", "Vishing / OT"], summary: "Parálisis de operaciones de manufactura por 5 semanas afectando el PIB del Reino Unido.", details: `<p><strong class="text-white block mb-1"><i class="fas fa-info-circle text-cyber-danger mr-2"></i>Contexto:</strong> En septiembre de 2025, el fabricante de automóviles británico JLR sufrió un colapso total en su infraestructura orquestado por el grupo Scattered Spider, generando el compromiso de seguridad más costoso del país (£1.9 mil millones).</p><p><strong class="text-white block mb-1"><i class="fas fa-cogs text-cyber-danger mr-2"></i>Mecanismo Detallado:</strong> El vector inicial no fue un hackeo técnico, sino ingeniería social ("vishing"). Los criminales clonaron identidades y llamaron al centro de soporte técnico de JLR, engañándolos para obtener credenciales de administrador (Active Directory). Desde allí, explotaron vulnerabilidades en el ERP (SAP NetWeaver) y saltaron directamente a la red de Tecnología Operativa (OT), deteniendo las máquinas físicas.</p><div class="bg-slate-800/50 p-4 rounded-lg border-l-4 border-cyber-danger mt-4"><strong class="text-white block mb-1">Riesgo y Consecuencias:</strong> El ataque no solo paralizó a JLR durante 5 semanas, sino que generó un efecto dominó que dejó a 5,000 proveedores en la cadena de suministro sin pagos y provocó una caída medible en el PIB del Reino Unido. Demostró la vulnerabilidad crítica de los entornos industriales modernos hiperconectados.</div>` },
+            { id: 3, title: "3. Crisis en PowerSchool", icon: "fa-solid fa-graduation-cap", color: "text-cyber-warning", tags: ["Educación", "Filtración", "72M Registros", "Identidad"], summary: "Exfiltración de registros personales de 62.5M de estudiantes y 9.5M de educadores.", details: `<p><strong class="text-white block mb-1"><i class="fas fa-info-circle text-cyber-warning mr-2"></i>Contexto:</strong> PowerSchool, un sistema central para miles de escuelas en Norteamérica, sufrió una brecha que expuso datos íntimos de millones de menores y educadores. Fue un golpe devastador para la privacidad infantil.</p><p><strong class="text-white block mb-1"><i class="fas fa-cogs text-cyber-warning mr-2"></i>Mecanismo Detallado:</strong> Un atacante (alias "Lane") consiguió credenciales comprometidas de un subcontratista externo de soporte al cliente. Debido a la falta de autenticación multifactor (MFA) obligatoria, accedió a una base de datos maestra que contenía más de 150 campos por estudiante, incluyendo historiales médicos, disciplina y Planes de Educación Individualizada (IEP).</p><div class="bg-slate-800/50 p-4 rounded-lg border-l-4 border-cyber-warning mt-4"><strong class="text-white block mb-1">Riesgo y Consecuencias:</strong> Aunque no se robaron tarjetas de crédito, la exfiltración de Números de Seguro Social (SSN) de menores es extremadamente peligrosa. Los datos de niños tienen historiales crediticios "limpios", permitiendo a los criminales crear identidades falsas (fraude sintético) que podrían no detectarse hasta que las víctimas cumplan 18 años.</div>` },
+            { id: 4, title: "4. Red de Vigilancia China (MOAB)", icon: "fa-solid fa-eye", color: "text-cyber-accent", tags: ["Estado-Nación", "4 Billones Registros", "Vigilancia", "Exposición"], summary: "Exposición de 4 mil millones de registros de perfiles de comportamiento ciudadano.", details: `<p><strong class="text-white block mb-1"><i class="fas fa-info-circle text-cyber-accent mr-2"></i>Contexto:</strong> En junio de 2025, se descubrió una base de datos expuesta de 631 GB. No fue un hackeo tradicional, sino un error de configuración que dejó sin contraseña el mayor repositorio de datos de vigilancia ciudadana del gobierno chino.</p><p><strong class="text-white block mb-1"><i class="fas fa-cogs text-cyber-accent mr-2"></i>Mecanismo Detallado:</strong> La base de datos aglutinaba de forma masiva información de plataformas comerciales (WeChat, Alipay) junto con registros estatales. No contenía solo nombres, sino "perfiles de comportamiento": un rastreo combinado de actividad digital (qué compran, qué leen) y física (por dónde se mueven).</p><div class="bg-slate-800/50 p-4 rounded-lg border-l-4 border-cyber-accent mt-4"><strong class="text-white block mb-1">Riesgo y Consecuencias:</strong> Este incidente puso de relieve el peligro de la centralización masiva de datos estatales. A nivel táctico, provee a servicios de inteligencia extranjeros y cibercriminales un mapa perfecto para lanzar campañas de "spear-phishing" (ingeniería social altamente personalizada) imposibles de distinguir de la realidad.</div>` },
+            { id: 5, title: "5. Nube de Salesforce/Salesloft", icon: "fa-brands fa-salesforce", color: "text-cyber-accent", tags: ["SaaS", "Tokens OAuth", "ShinyHunters", "Efecto Dominó"], summary: "Ataque a la cadena de suministro SaaS abusando de tokens OAuth afectando a 760 corporaciones.", details: `<p><strong class="text-white block mb-1"><i class="fas fa-info-circle text-cyber-accent mr-2"></i>Contexto:</strong> Una campaña devastadora contra la cadena de suministro de Software como Servicio (SaaS) comprometió la información de clientes de gigantes como Cloudflare, Google y Wealthsimple, extrayendo más de 1,000 millones de registros.</p><p><strong class="text-white block mb-1"><i class="fas fa-cogs text-cyber-accent mr-2"></i>Mecanismo Detallado:</strong> Los atacantes robaron "Tokens OAuth" (llaves de acceso que permiten que las aplicaciones se conecten entre sí) de la plataforma de chat Drift desde GitHub. Utilizaron estos tokens para entrar silenciosamente a los paneles de Salesforce de los clientes de Drift. Lo combinaron con llamadas telefónicas generadas por Inteligencia Artificial clonando voces de soporte técnico para engañar a los empleados locales.</p><div class="bg-slate-800/50 p-4 rounded-lg border-l-4 border-cyber-accent mt-4"><strong class="text-white block mb-1">Riesgo y Consecuencias:</strong> Este ataque demostró la fragilidad de las integraciones multi-tenant (multi-inquilino). Confiar en que una aplicación de terceros tiene acceso permanente y desatendido a tu CRM principal crea una puerta trasera masiva que anula cualquier firewall perimetral.</div>` },
+            { id: 6, title: "6. SK Telecom", icon: "fa-solid fa-mobile-screen", color: "text-cyber-danger", tags: ["Telecomunicaciones", "27M Usuarios", "BPFDoor", "2FA Bypass"], summary: "Infiltración persistente robando registros de autenticación de tarjetas USIM.", details: `<p><strong class="text-white block mb-1"><i class="fas fa-info-circle text-cyber-danger mr-2"></i>Contexto:</strong> SK Telecom, el proveedor líder de Corea del Sur, descubrió que cibercriminales llevaban años infiltrados en sus sistemas, logrando exfiltrar los datos de identidad de casi 27 millones de líneas móviles.</p><p><strong class="text-white block mb-1"><i class="fas fa-cogs text-cyber-danger mr-2"></i>Mecanismo Detallado:</strong> Los atacantes implementaron BPFDoor, un malware tipo troyano (RAT) diseñado específicamente para ocultarse a nivel del "kernel" (el núcleo del sistema operativo) de Linux. Desde allí, monitoreaban pasivamente el tráfico interno para robar las credenciales de cifrado de las tarjetas USIM de los clientes sin generar picos de red sospechosos.</p><div class="bg-slate-800/50 p-4 rounded-lg border-l-4 border-cyber-danger mt-4"><strong class="text-white block mb-1">Riesgo y Consecuencias:</strong> El peligro real es el colapso de la autenticación bancaria. Con los datos USIM clonados, los criminales pueden interceptar los mensajes SMS (SIM Swapping a escala industrial), burlando por completo la Autenticación de Dos Factores (2FA) de bancos y servicios de todo el país.</div>` },
+            { id: 7, title: "7. Campaña Oracle EBS (Clop)", icon: "fa-solid fa-server", color: "text-cyber-warning", tags: ["Zero-Day", "Ransomware Clop", "Extorsión Pura", "CVE-2025-61882"], summary: "Grupo Clop explota Día Cero para exfiltración masiva en software logístico y financiero.", details: `<p><strong class="text-white block mb-1"><i class="fas fa-info-circle text-cyber-warning mr-2"></i>Contexto:</strong> El grupo cibercriminal Clop lanzó un ataque masivo aprovechando una vulnerabilidad de "Día Cero" (una falla desconocida hasta ese momento) en el software empresarial Oracle E-Business Suite, afectando a la corporación Cox Enterprises y a decenas más.</p><p><strong class="text-white block mb-1"><i class="fas fa-cogs text-cyber-warning mr-2"></i>Mecanismo Detallado:</strong> Utilizando el CVE-2025-61882, Clop obtuvo ejecución de código remoto en servidores financieros antes de que Oracle pudiera publicar un parche. Lo distintivo fue su táctica: en lugar de bloquear (cifrar) las computadoras, simplemente extrajeron terabytes de secretos comerciales y bases de datos en silencio.</p><div class="bg-slate-800/50 p-4 rounded-lg border-l-4 border-cyber-warning mt-4"><strong class="text-white block mb-1">Riesgo y Consecuencias:</strong> Este caso marca la consolidación de la "Extorsión Pura". Los grupos descubrieron que amenazar con publicar datos robados a la prensa o a inversores (daño reputacional irreparable) es más rentable y atrae menos atención policial inmediata que paralizar una empresa con ransomware tradicional.</div>` },
+            { id: 8, title: "8. Colapso Aeroportuario (Collins)", icon: "fa-solid fa-plane-departure", color: "text-cyber-danger", tags: ["Infraestructura Crítica", "HardBit", "OT", "Parálisis Física"], summary: "Ransomware paraliza terminales de check-in y puertas de embarque en Europa.", details: `<p><strong class="text-white block mb-1"><i class="fas fa-info-circle text-cyber-danger mr-2"></i>Contexto:</strong> En pleno septiembre de 2025, los aeropuertos de Heathrow (Londres), Bruselas y Berlín sufrieron caídas masivas en tiempo real, forzando la cancelación de cientos de vuelos y generando un caos transcontinental.</p><p><strong class="text-white block mb-1"><i class="fas fa-cogs text-cyber-danger mr-2"></i>Mecanismo Detallado:</strong> Los aeropuertos compartían la plataforma MUSE de Collins Aerospace (que gestiona las pantallas de puertas y facturación). Un atacante engañó a un empleado de Collins con un correo de phishing (spear-phishing) que instaló el ransomware HardBit. Al cifrar los discos compartidos de Collins, apagaron remotamente el hardware de los aeropuertos.</p><div class="bg-slate-800/50 p-4 rounded-lg border-l-4 border-cyber-danger mt-4"><strong class="text-white block mb-1">Riesgo y Consecuencias:</strong> El incidente demostró que un proveedor de software tercerizado es ahora un Punto Único de Falla para la infraestructura nacional. Obligó a aeropuertos ultramodernos a usar radios bidireccionales y listas de pasajeros en papel, resaltando la frágil dependencia de la tecnología en operaciones físicas (OT).</div>` },
+            { id: 9, title: "9. Suministro Alimentario (UNFI)", icon: "fa-solid fa-apple-whole", color: "text-cyber-warning", tags: ["Logística", "Scattered Spider", "$400M Pérdidas", "Físico"], summary: "Ataque a distribuidor líder paralizando 52 centros de distribución en Norteamérica.", details: `<p><strong class="text-white block mb-1"><i class="fas fa-info-circle text-cyber-warning mr-2"></i>Contexto:</strong> United Natural Foods Inc. (UNFI), el principal distribuidor de supermercados como Whole Foods, fue desconectado de la red, dejando estantes vacíos a nivel nacional y causando hasta $400 millones en pérdidas.</p><p><strong class="text-white block mb-1"><i class="fas fa-cogs text-cyber-warning mr-2"></i>Mecanismo Detallado:</strong> Atribuido al mismo grupo que atacó a JLR (Scattered Spider). Al infiltrarse en los sistemas, encriptaron y bloquearon los Sistemas de Gestión de Almacenes (WMS). Las grúas automatizadas, las rutas de camiones y el control de temperatura de los refrigeradores quedaron sin instrucciones para operar.</p><div class="bg-slate-800/50 p-4 rounded-lg border-l-4 border-cyber-warning mt-4"><strong class="text-white block mb-1">Riesgo y Consecuencias:</strong> Reveló el lado oscuro de la logística "Just-in-Time" (inventario mínimo para ahorrar costos). Un apagón digital de tres semanas generó el desperdicio de toneladas de comida perecedera. Demostró que la ciberseguridad ya no protege solo "datos", sino la disponibilidad de recursos básicos para la población.</div>` },
+            { id: 10, title: "10. Filtración MOAB (Credenciales)", icon: "fa-solid fa-users-slash", color: "text-cyber-accent", tags: ["Identidad", "16 Billones Registros", "Infostealers", "MFA Bypass"], summary: "La mayor recopilación de credenciales robadas (Mother of All Breaches).", details: `<p><strong class="text-white block mb-1"><i class="fas fa-info-circle text-cyber-accent mr-2"></i>Contexto:</strong> En 2025 se consolidó "MOAB", un archivo monumental en el mercado negro que agrupa 16,000 millones de combinaciones de usuario y contraseña de casi todas las plataformas digitales importantes.</p><p><strong class="text-white block mb-1"><i class="fas fa-cogs text-cyber-accent mr-2"></i>Mecanismo Detallado:</strong> Este volumen no proviene de un solo hackeo, sino del auge del malware "Infostealer" (como Lumma). Estos virus silenciosos se esconden en descargas engañosas y no solo roban contraseñas guardadas en Chrome o Edge, sino que extraen las "Cookies de Sesión" activas de los navegadores de las víctimas.</p><div class="bg-slate-800/50 p-4 rounded-lg border-l-4 border-cyber-accent mt-4"><strong class="text-white block mb-1">Riesgo y Consecuencias:</strong> Al robar la "cookie", el atacante le dice al sistema que *ya inició sesión*. Esto salta (bypass) completamente la autenticación de dos factores (SMS o Apps de Códigos). Esto ha provocado el colapso del modelo de seguridad tradicional y está obligando a la industria a migrar apresuradamente a "Passkeys" e identidades biométricas.</div>` }
+        ];
+
+        function renderAttacks() {
+            const gridContainer = document.getElementById('attacks-grid');
+            gridContainer.innerHTML = ''; 
+            
+            attacksData.forEach(attack => {
+                const tagsHtml = attack.tags.map(tag => 
+                    `<span class="px-2 py-1 bg-slate-800 text-xs rounded border border-slate-600 text-slate-300">${tag}</span>`
+                ).join('');
+
+                const cardHtml = `
+                    <div class="bg-cyber-panel border border-slate-700 rounded-xl p-6 cursor-pointer attack-card group" onclick="openAttackModal(${attack.id})">
+                        <div class="flex items-start justify-between mb-4">
+                            <div class="p-3 bg-slate-800 rounded-lg group-hover:bg-slate-700 transition-colors">
+                                <i class="${attack.icon} text-2xl ${attack.color}"></i>
+                            </div>
+                            <div class="text-slate-500 group-hover:text-cyber-accent transition-colors">
+                                <i class="fas fa-external-link-alt"></i>
+                            </div>
+                        </div>
+                        <h3 class="text-xl font-bold text-white mb-2">${attack.title}</h3>
+                        <p class="text-sm text-slate-400 mb-4 line-clamp-2">${attack.summary}</p>
+                        <div class="flex flex-wrap gap-2 mt-auto">
+                            ${tagsHtml}
+                        </div>
+                    </div>
+                `;
+                gridContainer.innerHTML += cardHtml;
+            });
+        }
+
+        const attackModalElement = document.getElementById('attackModal');
+        
+        function openAttackModal(id) {
+            const attack = attacksData.find(a => a.id === id);
+            if(!attack) return;
+
+            document.getElementById('modalTitle').innerText = attack.title;
+            document.getElementById('modalIcon').className = `${attack.icon} ${attack.color} text-2xl`;
+            document.getElementById('modalBody').innerHTML = attack.details;
+            
+            document.getElementById('modalTags').innerHTML = attack.tags.map(tag => 
+                `<span class="px-3 py-1 bg-slate-800 text-xs rounded-full border border-slate-600 text-slate-200 font-mono">${tag}</span>`
+            ).join('');
+
+            attackModalElement.classList.remove('hidden');
+            document.body.style.overflow = 'hidden'; 
+        }
+
+        function closeAttackModal() {
+            attackModalElement.classList.add('hidden');
+            document.body.style.overflow = 'auto';
+        }
+
+        // Cierre haciendo click fuera del modal
+        attackModalElement.addEventListener('click', (e) => {
+            if (e.target === attackModalElement) closeAttackModal();
+        });
+
+        // =====================================
+        // CHART.JS INICIALIZACIÓN
+        // =====================================
+        function initCharts() {
+            Chart.defaults.color = '#94a3b8'; 
+            Chart.defaults.font.family = 'Inter, sans-serif';
+            
+            new Chart(document.getElementById('aiChart').getContext('2d'), {
+                type: 'bar', 
+                data: { 
+                    labels: ['Ataques IA', 'Phishing', 'Vishing', 'Costos'], 
+                    datasets: [{ data: [89, 82.6, 100, 95], backgroundColor: ['#06B6D4', '#F59E0B', '#EF4444', '#10B981'] }] 
+                },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+            });
+            
+            new Chart(document.getElementById('finesChart').getContext('2d'), {
+                type: 'bar', 
+                data: { 
+                    labels: ['FCA', 'Free Mobile', 'PowerSchool', 'SK Telecom'], 
+                    datasets: [{ data: [51.75, 44.5, 14.1, 9.7], backgroundColor: '#EF4444' }] 
+                },
+                options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+            });
+        }
+    </script>
+</body>
+</html>

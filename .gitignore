@@ -1,0 +1,25 @@
+Entorno Virtual
+
+venv/
+env/
+.venv/
+
+Python Cache
+
+pycache/
+*.py[cod]
+*$py.class
+
+Base de Datos (Opcional: borrar si quieres subir tus datos de prueba)
+
+database.sqlite
+
+Archivos de Node.js (Vestigios)
+
+node_modules/
+package-lock.json
+
+Sistema Operativo
+
+.DS_Store
+Thumbs.db
